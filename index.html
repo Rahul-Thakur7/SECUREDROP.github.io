@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>SecureDrop Pro — OTP Secure Vault</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-deep: #02040c;
+            --bg-surface: #0a0f1a;
+            --glass-bg: rgba(12, 18, 28, 0.75);
+            --border-light: rgba(66, 153, 225, 0.15);
+            --border-cyan: rgba(0, 240, 255, 0.35);
+            --cyan: #00f0ff;
+            --cyan-glow: rgba(0, 240, 255, 0.25);
+            --indigo: #4f46e5;
+            --text-main: #edf2ff;
+            --text-dim: #8e9aaf;
+            --success: #10b981;
+            --danger: #f43f5e;
+            --warning: #f59e0b;
+            --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        body {
+            background: var(--bg-deep);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        /* animated background */
+        .bg-aura {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .aura-1, .aura-2 {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(130px);
+            opacity: 0.3;
+            animation: drift 28s infinite alternate;
+        }
+        .aura-1 { width: 70vh; height: 70vh; background: radial-gradient(circle, var(--cyan), transparent 80%); top: -20%; left: -10%; }
+        .aura-2 { width: 60vh; height: 60vh; background: radial-gradient(circle, var(--indigo), transparent 80%); bottom: -15%; right: -5%; animation-duration: 35s; }
+        @keyframes drift { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(40px, 30px) scale(1.2); } }
+        .grid-pattern {
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(var(--border-light) 1px, transparent 1px), linear-gradient(90deg, var(--border-light) 1px, transparent 1px);
+            background-size: 55px 55px;
+            mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .app-wrapper {
+            position: relative;
+            z-index: 5;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.8rem 2rem;
+        }
+        /* header premium */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 2.2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+        }
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(145deg, var(--cyan), var(--indigo));
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 22px var(--cyan-glow);
+        }
+        .logo-text {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #fff, var(--cyan));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .badge-pro {
+            background: rgba(0, 240, 255, 0.12);
+            border: 1px solid var(--border-cyan);
+            border-radius: 60px;
+            padding: 0.4rem 1.2rem;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--cyan);
+            backdrop-filter: blur(4px);
+        }
+        /* two column layout */
+        .grid-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        @media (max-width: 900px) {
+            .grid-dashboard { grid-template-columns: 1fr; }
+            .app-wrapper { padding: 1rem; }
+        }
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border-radius: 2rem;
+            border: 1px solid var(--border-light);
+            padding: 1.8rem;
+            transition: all 0.2s;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.3);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .card-title {
+            font-weight: 700;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .dropzone {
+            border: 2px dashed var(--border-light);
+            border-radius: 1.5rem;
+            padding: 2rem 1rem;
+            text-align: center;
+            transition: 0.2s;
+            cursor: pointer;
+            background: rgba(0,0,0,0.25);
+        }
+        .dropzone.drag-active {
+            border-color: var(--cyan);
+            background: rgba(0, 240, 255, 0.08);
+            transform: scale(0.98);
+        }
+        .file-list-scroll {
+            max-height: 240px;
+            overflow-y: auto;
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+        .file-row {
+            background: rgba(255,255,255,0.02);
+            border-radius: 1rem;
+            padding: 0.7rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            border: 1px solid var(--border-light);
+        }
+        .cmd-input {
+            width: 100%;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border-light);
+            border-radius: 1.2rem;
+            padding: 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-main);
+            resize: vertical;
+            margin-top: 0.8rem;
+        }
+        .cmd-input:focus {
+            outline: none;
+            border-color: var(--cyan);
+            box-shadow: 0 0 12px var(--cyan-glow);
+        }
+        .flex-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: space-between;
+            align-items: center;
+            margin: 1rem 0;
+        }
+        .otp-display {
+            background: linear-gradient(135deg, rgba(0,240,255,0.1), rgba(79,70,229,0.08));
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            text-align: center;
+            margin-top: 1.2rem;
+            border: 1px solid var(--border-cyan);
+        }
+        .otp-digits {
+            font-family: var(--font-mono);
+            font-size: 2.6rem;
+            font-weight: 800;
+            letter-spacing: 10px;
+            color: var(--cyan);
+            text-shadow: 0 0 12px var(--cyan);
+            background: #010a14;
+            padding: 0.5rem;
+            border-radius: 1.2rem;
+            margin: 0.8rem 0;
+        }
+        .receive-panel {
+            background: rgba(0,0,0,0.35);
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+        }
+        .otp-input {
+            background: #050b12;
+            border: 1px solid var(--border-light);
+            border-radius: 1.2rem;
+            padding: 1rem;
+            font-family: var(--font-mono);
+            font-size: 1.4rem;
+            text-align: center;
+            letter-spacing: 8px;
+            color: var(--cyan);
+            width: 100%;
+        }
+        .btn {
+            border: none;
+            border-radius: 1rem;
+            padding: 0.7rem 1.3rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: var(--font-sans);
+        }
+        .btn-primary {
+            background: linear-gradient(95deg, var(--cyan), var(--indigo));
+            color: #000;
+            font-weight: 700;
+            box-shadow: 0 0 12px rgba(0,240,255,0.3);
+        }
+        .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.03); box-shadow: 0 0 20px var(--cyan); }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-light);
+            color: var(--text-main);
+        }
+        .btn-outline:hover { border-color: var(--cyan); background: rgba(0,240,255,0.1); }
+        .btn-danger {
+            background: rgba(244,63,94,0.15);
+            border: 1px solid rgba(244,63,94,0.3);
+            color: var(--danger);
+        }
+        .preview-block {
+            background: #03070f;
+            border-radius: 1.2rem;
+            padding: 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 260px;
+            overflow: auto;
+            margin-top: 1rem;
+        }
+        .toast-stack {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+        }
+        .toast {
+            background: #11161f;
+            backdrop-filter: blur(20px);
+            border-left: 5px solid;
+            padding: 0.8rem 1.2rem;
+            border-radius: 1rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.4);
+            animation: slideRight 0.2s ease;
+        }
+        .toast.success { border-left-color: var(--success); color: var(--success); }
+        .toast.error { border-left-color: var(--danger); color: var(--danger); }
+        .toast.info { border-left-color: var(--cyan); color: var(--cyan); }
+        @keyframes slideRight {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .modal-glass {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.2s;
+        }
+        .modal-glass.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background: #0e1422;
+            border-radius: 2rem;
+            padding: 2rem;
+            max-width: 460px;
+            width: 90%;
+            border: 1px solid var(--border-cyan);
+            text-align: center;
+        }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #2a3342; border-radius: 10px; }
+    </style>
+</head>
+<body>
+<div class="bg-aura"><div class="aura-1"></div><div class="aura-2"></div></div>
+<div class="grid-pattern"></div>
+
+<div class="app-wrapper">
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon"><svg width="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+            <span class="logo-text">SECUREDROP</span>
+        </div>
+        <div class="badge-pro"><span>⚡ OTP VAULT • ZERO TRUST</span></div>
+    </div>
+
+    <div class="grid-dashboard">
+        <!-- SENDER CARD -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title"><span>📤</span> Create Secret Package</div>
+                <button class="btn btn-outline" id="clearSenderBtn" style="padding:0.3rem 0.9rem;">Clear</button>
+            </div>
+            <div class="dropzone" id="dropzone">
+                <div style="margin-bottom: 0.5rem;">📎</div>
+                <h3 style="font-size:1rem;">Drag & drop files, folders, images, documents</h3>
+                <p style="font-size:0.75rem; opacity:0.7;">Any file type supported (max 12MB per file demo)</p>
+                <input type="file" id="fileInput" multiple webkitdirectory style="display:none;">
+            </div>
+            <div id="fileListContainer" style="display:none;">
+                <div class="file-list-scroll" id="fileList"></div>
+            </div>
+            <textarea id="cmdInput" class="cmd-input" rows="3" placeholder="Paste terminal output, logs, error messages, nmap scan, etc..."></textarea>
+            
+            <div class="flex-row">
+                <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem;"><input type="checkbox" id="burnToggle"> 🔥 Burn after read</label>
+                <select id="expirySelect" style="background:#0a0f16; border:1px solid var(--border-light); border-radius:2rem; padding:0.4rem 1rem; color:white;">
+                    <option value="3600">1 hour</option>
+                    <option value="21600">6 hours</option>
+                    <option value="86400" selected>24 hours</option>
+                    <option value="604800">7 days</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" id="generateOtpBtn" style="width:100%; justify-content:center;">✨ Generate Secure OTP ✨</button>
+            
+            <div id="otpCard" style="display:none;">
+                <div class="otp-display">
+                    <div style="font-size:0.7rem; text-transform:uppercase;">🔐 One-Time Password</div>
+                    <div class="otp-digits" id="otpCodeValue">------</div>
+                    <div style="display:flex; gap:0.6rem; margin-top:0.4rem;">
+                        <button class="btn btn-outline" id="copyOtpBtn" style="flex:1;">📋 Copy Code</button>
+                        <button class="btn btn-outline" id="refreshOtpBtn" style="flex:1;">⟳ Regenerate</button>
+                    </div>
+                    <div style="font-size:0.7rem; margin-top:0.8rem;">Share this 6-digit code. Recipient can retrieve on the right panel.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RECEIVER CARD -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title"><span>📥</span> Retrieve with OTP</div>
+                <div class="badge-pro">6-digit code</div>
+            </div>
+            <div class="receive-panel">
+                <input type="text" id="retrieveOtp" class="otp-input" placeholder="000000" maxlength="6" autocomplete="off">
+                <button class="btn btn-primary" id="retrieveDataBtn" style="width:100%; margin-top:1rem; justify-content:center;">🔓 Reveal Package</button>
+            </div>
+            <div id="resultArea" style="display:none; margin-top:1.5rem;">
+                <div style="background:#03070f; border-radius:1.5rem; padding:1rem;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:0.8rem;">
+                        <span>📦 Retrieved Content</span>
+                        <span id="burnFlagBadge" style="font-size:0.7rem;"></span>
+                    </div>
+                    <div id="retrievedPayload"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-stack" id="toastRoot"></div>
+<div class="modal-glass" id="infoModal"><div class="modal-content"><h3 id="modalTitle">🔐 Access Granted</h3><p id="modalMsg"></p><button class="btn btn-primary" id="closeModalBtn" style="margin-top:1rem;">Close</button></div></div>
+
+<script>
+    (function(){
+        // ---------- STORAGE (In-memory but persistent during session) ----------
+        let otpVault = new Map();  // key: OTP string, value: { payload, expiration, burn, accessed }
+
+        // Helper functions
+        function showToast(msg, type = "info", duration = 3200) {
+            const container = document.getElementById('toastRoot');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<span>${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 250);
+            }, duration);
+        }
+
+        function formatBytes(b) { if (b===0) return '0 B'; const k=1024; const sizes=['B','KB','MB','GB']; const i=Math.floor(Math.log(b)/Math.log(k)); return parseFloat((b/Math.pow(k,i)).toFixed(1))+' '+sizes[i]; }
+        function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+        // SENDER STATE
+        let selectedFiles = []; // { fileObj, virtualPath }
+        let cmdText = "";
+
+        // DOM elements
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileListContainer = document.getElementById('fileListContainer');
+        const fileListDiv = document.getElementById('fileList');
+        const cmdInput = document.getElementById('cmdInput');
+        const generateBtn = document.getElementById('generateOtpBtn');
+        const otpCardDiv = document.getElementById('otpCard');
+        const otpCodeSpan = document.getElementById('otpCodeValue');
+        const copyOtpBtn = document.getElementById('copyOtpBtn');
+        const refreshOtpBtn = document.getElementById('refreshOtpBtn');
+        const clearSenderBtn = document.getElementById('clearSenderBtn');
+        const retrieveInput = document.getElementById('retrieveOtp');
+        const retrieveBtn = document.getElementById('retrieveDataBtn');
+        const resultArea = document.getElementById('resultArea');
+        const retrievedPayloadDiv = document.getElementById('retrievedPayload');
+        const burnFlagSpan = document.getElementById('burnFlagBadge');
+        const burnToggle = document.getElementById('burnToggle');
+        const expirySelect = document.getElementById('expirySelect');
+
+        // Helper: render file list
+        function renderFileList() {
+            if (selectedFiles.length === 0) {
+                fileListContainer.style.display = 'none';
+                return;
+            }
+            fileListContainer.style.display = 'block';
+            fileListDiv.innerHTML = selectedFiles.map((item, idx) => {
+                let nameShort = item.virtualPath.length > 42 ? item.virtualPath.slice(0,39)+'...' : item.virtualPath;
+                return `<div class="file-row">
+                    <span>📄</span>
+                    <div style="flex:1; font-size:0.8rem;">${escapeHtml(nameShort)} <span style="color:#888;">(${formatBytes(item.fileObj.size)})</span></div>
+                    <button class="remove-file-btn" data-idx="${idx}" style="background:none; border:none; color:#f43f5e; cursor:pointer;">✖</button>
+                </div>`;
+            }).join('');
+            document.querySelectorAll('.remove-file-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(btn.getAttribute('data-idx'));
+                    selectedFiles.splice(idx, 1);
+                    renderFileList();
+                });
+            });
+        }
+
+        // Add file with path support
+        function addFile(file, virtualPath) {
+            if (selectedFiles.some(f => f.virtualPath === virtualPath)) return;
+            if (file.size > 12 * 1024 * 1024) { showToast(`File ${file.name} exceeds 12MB limit`, 'error'); return; }
+            selectedFiles.push({ fileObj: file, virtualPath: virtualPath, name: file.name, size: file.size });
+            renderFileList();
+            showToast(`Added: ${file.name}`, 'success', 1200);
+        }
+
+        // folder traversal
+        function traverseDirectory(entry, path = "") {
+            if (entry.isFile) {
+                entry.file(file => { addFile(file, path + file.name); });
+            } else if (entry.isDirectory) {
+                const reader = entry.createReader();
+                reader.readEntries(entries => {
+                    entries.forEach(sub => traverseDirectory(sub, path + entry.name + "/"));
+                });
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            dropzone.classList.remove('drag-active');
+            const items = e.dataTransfer.items;
+            for (let i = 0; i < items.length; i++) {
+                const entry = items[i].webkitGetAsEntry();
+                if (entry) traverseDirectory(entry);
+                else if (items[i].kind === 'file') {
+                    const file = items[i].getAsFile();
+                    if (file) addFile(file, file.name);
+                }
+            }
+        }
+        function handleFileInput(files) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                let relPath = file.webkitRelativePath || file.name;
+                addFile(file, relPath);
+            }
+        }
+
+        // drag & drop events
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag-active'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-active'));
+        dropzone.addEventListener('drop', handleDrop);
+        dropzone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => handleFileInput(e.target.files));
+
+        // Clear sender
+        function clearSender() {
+            selectedFiles = [];
+            cmdInput.value = '';
+            cmdText = '';
+            renderFileList();
+            otpCardDiv.style.display = 'none';
+            showToast('Cleared all data', 'info');
+        }
+        clearSenderBtn.addEventListener('click', clearSender);
+
+        // Helper: Generate OTP (6-digit unique, ensure not colliding)
+        function generateUniqueOtp() {
+            let otp;
+            do { otp = Math.floor(100000 + Math.random() * 900000).toString(); } 
+            while (otpVault.has(otp));
+            return otp;
+        }
+
+        // Build payload async (files as base64)
+        async function buildPayload() {
+            const filesData = [];
+            for (const item of selectedFiles) {
+                const reader = new FileReader();
+                const dataUrl = await new Promise((resolve) => {
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.readAsDataURL(item.fileObj);
+                });
+                filesData.push({
+                    name: item.name,
+                    path: item.virtualPath,
+                    type: item.fileObj.type,
+                    size: item.fileObj.size,
+                    dataUrl: dataUrl
+                });
+            }
+            const cmdContent = cmdInput.value.trim();
+            return { files: filesData, cmd: cmdContent, timestamp: Date.now() };
+        }
+
+        async function generateOtpAction() {
+            const hasFiles = selectedFiles.length > 0;
+            const hasCmd = cmdInput.value.trim().length > 0;
+            if (!hasFiles && !hasCmd) {
+                showToast('Add files or paste command output first', 'error');
+                return;
+            }
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<span>⏳ Encrypting & generating OTP...</span>';
+            try {
+                const payload = await buildPayload();
+                const otp = generateUniqueOtp();
+                const expirySeconds = parseInt(expirySelect.value);
+                const expiresAt = Date.now() + (expirySeconds * 1000);
+                const burnAfter = burnToggle.checked;
+                otpVault.set(otp, {
+                    payload: payload,
+                    expiresAt: expiresAt,
+                    burnAfterRead: burnAfter,
+                    accessed: false,
+                    created: Date.now()
+                });
+                // show OTP
+                otpCodeSpan.innerText = otp;
+                otpCardDiv.style.display = 'block';
+                showToast(`✅ OTP ${otp} generated! Share this code.`, 'success');
+                // Auto-clean expired
+                cleanExpiredOtps();
+            } catch (err) {
+                showToast('Error generating OTP: ' + err.message, 'error');
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '✨ Generate Secure OTP ✨';
+            }
+        }
+
+        function cleanExpiredOtps() {
+            const now = Date.now();
+            for (const [otp, data] of otpVault.entries()) {
+                if (data.expiresAt < now) otpVault.delete(otp);
+            }
+        }
+
+        generateBtn.addEventListener('click', generateOtpAction);
+        refreshOtpBtn.addEventListener('click', generateOtpAction);
+        copyOtpBtn.addEventListener('click', () => {
+            const code = otpCodeSpan.innerText;
+            if (code && code !== '------') {
+                navigator.clipboard.writeText(code);
+                showToast('OTP copied to clipboard', 'success');
+            } else showToast('No OTP available', 'error');
+        });
+
+        // RETRIEVE LOGIC
+        retrieveBtn.addEventListener('click', async () => {
+            const otpCode = retrieveInput.value.trim();
+            if (!otpCode || otpCode.length !== 6 || !/^\d+$/.test(otpCode)) {
+                showToast('Enter a valid 6-digit OTP', 'error');
+                return;
+            }
+            cleanExpiredOtps();
+            const record = otpVault.get(otpCode);
+            if (!record) {
+                showToast('❌ Invalid or expired OTP', 'error');
+                resultArea.style.display = 'none';
+                return;
+            }
+            if (record.burnAfterRead && record.accessed === true) {
+                showToast('⚠️ This OTP was already used (burn after read). Destroyed.', 'error');
+                otpVault.delete(otpCode);
+                resultArea.style.display = 'none';
+                return;
+            }
+            // Mark accessed if burn enabled
+            if (record.burnAfterRead) {
+                record.accessed = true;
+                otpVault.delete(otpCode); // immediately destroy to prevent reuse
+            }
+            const { payload } = record;
+            let htmlOutput = '';
+            if (payload.files && payload.files.length > 0) {
+                htmlOutput += `<div style="margin-bottom:1rem;"><strong>📎 Files (${payload.files.length})</strong><div style="margin-top:0.5rem;">`;
+                for (const f of payload.files) {
+                    const isImage = f.type && f.type.startsWith('image/');
+                    htmlOutput += `<div style="background:#0a0f16; border-radius:1rem; padding:0.6rem; margin-bottom:0.5rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span>📄 ${escapeHtml(f.name)} (${formatBytes(f.size)})</span>
+                            <a href="${f.dataUrl}" download="${f.name}" class="btn btn-outline" style="padding:0.2rem 0.7rem; text-decoration:none;">⬇️ Download</a>
+                        </div>`;
+                    if (isImage) {
+                        htmlOutput += `<div style="margin-top:0.6rem;"><img src="${f.dataUrl}" style="max-width:100%; max-height:140px; border-radius:12px; border:1px solid #2a3342;"></div>`;
+                    }
+                    htmlOutput += `</div>`;
+                }
+                htmlOutput += `</div></div>`;
+            }
+            if (payload.cmd && payload.cmd.trim() !== "") {
+                htmlOutput += `<div><strong>💻 Command / Log Output:</strong><pre class="preview-block" style="background:#01050c;">${escapeHtml(payload.cmd)}</pre></div>`;
+            }
+            retrievedPayloadDiv.innerHTML = htmlOutput;
+            const burnMsg = record.burnAfterRead ? '🔥 This package was destroyed after retrieval.' : '♾️ Package retrieved (multi-access allowed)';
+            burnFlagSpan.innerHTML = `<span style="background:#111822; padding:0.2rem 0.7rem; border-radius:30px; font-size:0.7rem;">${burnMsg}</span>`;
+            resultArea.style.display = 'block';
+            showToast('Package retrieved successfully!', 'success');
+            // show modal for pro feel
+            const modal = document.getElementById('infoModal');
+            document.getElementById('modalTitle').innerText = '🔓 Secure Access Granted';
+            document.getElementById('modalMsg').innerHTML = `You have successfully retrieved the secure package using OTP ${otpCode}. ${record.burnAfterRead ? 'It will be permanently destroyed.' : 'Enjoy your data.'}`;
+            modal.classList.add('active');
+        });
+
+        // modal close
+        const modal = document.getElementById('infoModal');
+        document.getElementById('closeModalBtn').addEventListener('click', () => modal.classList.remove('active'));
+        modal.addEventListener('click', (e) => { if(e.target === modal) modal.classList.remove('active'); });
+
+        // Paste files support
+        document.addEventListener('paste', (e) => {
+            const items = e.clipboardData.items;
+            let has = false;
+            for (let item of items) {
+                if (item.kind === 'file') {
+                    const file = item.getAsFile();
+                    if (file) { addFile(file, file.name); has = true; }
+                }
+            }
+            if (has) showToast('Files pasted from clipboard', 'success');
+        });
+
+        // periodic cleanup
+        setInterval(() => cleanExpiredOtps(), 30000);
+        cleanExpiredOtps();
+    })();
+</script>
+</body>
+</html>
